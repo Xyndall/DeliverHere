@@ -996,7 +996,7 @@ MonoBehaviour:
   stunCooldown: 1
   impactLayers:
     serializedVersion: 2
-    m_Bits: 14976
+    m_Bits: 14528
   minImpactMass: 1
   ragdollCollisionMode: 2
   ragdollDrag: 1

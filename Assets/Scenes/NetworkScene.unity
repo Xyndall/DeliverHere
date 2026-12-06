@@ -7598,6 +7598,7 @@ GameObject:
   - component: {fileID: 552102671}
   - component: {fileID: 552102670}
   - component: {fileID: 552102669}
+  - component: {fileID: 552102678}
   m_Layer: 17
   m_Name: Ladder
   m_TagString: Untagged
@@ -7634,8 +7635,14 @@ MonoBehaviour:
     m_Bits: 147905
   tipDelayAfterLanding: 0
   forwardTipTorque: 4
+  tipPushDuration: 1
   placedRigidbody: {fileID: 552102675}
-  baseLocalOffset: {x: 0, y: 0, z: 0}
+  fallNetworkTransform: {fileID: 0}
+  obstructionMask:
+    serializedVersion: 2
+    m_Bits: 16513
+  obstructionCheckRadius: 0.25
+  obstructionClearance: 0.3
 --- !u!65 &552102670
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -7825,6 +7832,27 @@ Transform:
   - {fileID: 1147368375}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!65 &552102678
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 552102668}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 1, y: 0.5108964, z: 0.0881269}
+  m_Center: {x: 0, y: 0.24455303, z: 0.0011880398}
 --- !u!1 &552225602 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: -3778644264426962316, guid: 4247f878d9f36924496e3ee9597d1fbf, type: 3}
@@ -12876,8 +12904,14 @@ MonoBehaviour:
     m_Bits: 147905
   tipDelayAfterLanding: 0
   forwardTipTorque: 4
+  tipPushDuration: 1
   placedRigidbody: {fileID: 877956545}
-  baseLocalOffset: {x: 0, y: 0, z: 0}
+  fallNetworkTransform: {fileID: 0}
+  obstructionMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  obstructionCheckRadius: 0.25
+  obstructionClearance: 0.3
 --- !u!1 &883691093 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7975042476016782316, guid: 4247f878d9f36924496e3ee9597d1fbf, type: 3}
@@ -20589,6 +20623,7 @@ MonoBehaviour:
   - {fileID: 1000026781}
   boundsColliders:
   - {fileID: 1295749488}
+  deliveryZones: []
   gizmoArrowLength: 1.5
 --- !u!1 &1576890594
 GameObject:

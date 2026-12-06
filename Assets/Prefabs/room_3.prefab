@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 409023017410590656}
   - component: {fileID: 2487147555334842484}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: room_3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -60,6 +60,7 @@ MonoBehaviour:
   - {fileID: 2113192545630048318}
   boundsColliders:
   - {fileID: 5589332063940623142}
+  deliveryZones: []
   gizmoArrowLength: 1.5
 --- !u!1 &1057394936359681303
 GameObject:
@@ -70,7 +71,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2113192545630048318}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: doorSocket (1)
   m_TagString: Untagged
   m_Icon: {fileID: -5442936267250999957, guid: 0000000000000000d000000000000000, type: 0}
@@ -102,7 +103,7 @@ GameObject:
   m_Component:
   - component: {fileID: 310967657970806005}
   - component: {fileID: 5589332063940623142}
-  m_Layer: 18
+  m_Layer: 7
   m_Name: roombounds
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -154,7 +155,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 3017550149606659911}
-  m_Layer: 0
+  m_Layer: 7
   m_Name: doorSocket
   m_TagString: Untagged
   m_Icon: {fileID: -5442936267250999957, guid: 0000000000000000d000000000000000, type: 0}
@@ -187,6 +188,10 @@ PrefabInstance:
     - target: {fileID: 246797323428379169, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
       propertyPath: m_Name
       value: wall 1 (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 246797323428379169, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 2532932709644069708, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -290,6 +295,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: doorway
       objectReference: {fileID: 0}
+    - target: {fileID: 8861584191731705244, guid: d446726ef0629604ab360b0310e284b6, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -355,6 +364,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: floor_roof (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 1170607447622924450, guid: 95039da2cd4073c44a56c25152f3b495, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -376,6 +389,10 @@ PrefabInstance:
     - target: {fileID: 246797323428379169, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
       propertyPath: m_Name
       value: wall 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 246797323428379169, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 2532932709644069708, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -479,6 +496,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: floor_roof (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 1170607447622924450, guid: 95039da2cd4073c44a56c25152f3b495, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -500,6 +521,10 @@ PrefabInstance:
     - target: {fileID: 246797323428379169, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
       propertyPath: m_Name
       value: wall 1 (1)
+      objectReference: {fileID: 0}
+    - target: {fileID: 246797323428379169, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 2532932709644069708, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
       propertyPath: m_LocalPosition.x
@@ -603,6 +628,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: floor_roof (3)
       objectReference: {fileID: 0}
+    - target: {fileID: 1170607447622924450, guid: 95039da2cd4073c44a56c25152f3b495, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -664,6 +693,10 @@ PrefabInstance:
     - target: {fileID: 1170607447622924450, guid: 95039da2cd4073c44a56c25152f3b495, type: 3}
       propertyPath: m_Name
       value: floor_roof
+      objectReference: {fileID: 0}
+    - target: {fileID: 1170607447622924450, guid: 95039da2cd4073c44a56c25152f3b495, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -727,6 +760,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: doorway (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 8861584191731705244, guid: d446726ef0629604ab360b0310e284b6, type: 3}
+      propertyPath: m_Layer
+      value: 7
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -751,6 +788,10 @@ PrefabInstance:
     - target: {fileID: 246797323428379169, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
       propertyPath: m_Name
       value: wall 1 (2)
+      objectReference: {fileID: 0}
+    - target: {fileID: 246797323428379169, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
+      propertyPath: m_Layer
+      value: 7
       objectReference: {fileID: 0}
     - target: {fileID: 2532932709644069708, guid: a3a6375b3776cce4b87764909e1c047c, type: 3}
       propertyPath: m_LocalPosition.x

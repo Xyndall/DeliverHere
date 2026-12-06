@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using DeliverHere.GamePlay;
 
 public class Room : MonoBehaviour
 {
@@ -9,7 +10,12 @@ public class Room : MonoBehaviour
     [Tooltip("Trigger BoxColliders defining this room's physical footprint. Use multiple for L-shaped rooms.")]
     public List<BoxCollider> boundsColliders = new List<BoxCollider>();
 
+    [Tooltip("If this room prefab is a predefined delivery room, assign its DeliveryZoneDefinition(s) here. Leave empty for normal rooms.")]
+    public List<DeliveryZoneDefinition> deliveryZones = new List<DeliveryZoneDefinition>();
+
     [System.NonSerialized] public Room sourcePrefab;
+
+    public bool IsDeliveryRoom => deliveryZones != null && deliveryZones.Count > 0;
 
 #if UNITY_EDITOR
     [Header("Gizmo Debug")]

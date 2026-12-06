@@ -47,8 +47,8 @@ public class EquippableItem : NetworkBehaviour
 
     private void Awake()
     {
-        _originalLocalScale = transform.localScale;
-        _hasCachedOriginalScale = true;
+    _originalLocalScale = transform.localScale;
+    _hasCachedOriginalScale = true;
     }
 
     /// <summary>
@@ -122,6 +122,9 @@ public class EquippableItem : NetworkBehaviour
         {
             rb.isKinematic = false;
             rb.detectCollisions = true;
+
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
         }
 
         SetHeldColliders(true);

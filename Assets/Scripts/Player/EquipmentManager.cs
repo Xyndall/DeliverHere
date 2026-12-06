@@ -7,6 +7,22 @@ public class EquipmentManager : NetworkBehaviour
     [Header("Attachment")]
     [Tooltip("The hand bone/socket transform items get parented to.")]
     [SerializeField] private Transform handBone;
+    [Tooltip("Camera used to resolve where the player is actually looking (for items that place themselves facing the look direction, e.g. LadderItem). If null, Camera.main is used.")]
+    [SerializeField] private Transform cameraTransform;
+
+    /// <summary>Flat (Y=0, normalized) forward direction of the look camera, falling back to the hand bone's forward if no camera is assigned.</summary>
+    public Vector3 LookForwardFlat
+    {
+        get
+        {
+            Transform source = cameraTransform != null ? cameraTransform : handBone;
+            if (source == null) return transform.forward;
+
+            Vector3 fwd = source.forward;
+            fwd.y = 0f;
+            return fwd.sqrMagnitude > 0.0001f ? fwd.normalized : transform.forward;
+        }
+    }
 
     [Header("Input")]
     [SerializeField] private PlayerInputController inputController;
@@ -42,6 +58,9 @@ public class EquipmentManager : NetworkBehaviour
     {
         if (handBone == null)
             LogWarning("handBone is not assigned. Equipped items will parent to nothing useful, and EquipServer will keep item at its NetworkObject's current world position.");
+
+        if (cameraTransform == null && Camera.main != null)
+            cameraTransform = Camera.main.transform;
 
         if (inputController == null)
         {
@@ -79,13 +98,13 @@ public class EquipmentManager : NetworkBehaviour
         if (inputController.AttackPressedThisFrame)
         {
             Log("Attack pressed - requesting use.");
-            RequestUseServerRpc();
+            RequestUseServerRpc(LookForwardFlat);
         }
 
         if (inputController.DropPressedThisFrame)
         {
             Log("Drop pressed - requesting unequip.");
-            RequestUnequipServerRpc();
+            RequestUnequipServerRpc(LookForwardFlat);
         }
     }
 
@@ -127,12 +146,12 @@ public class EquipmentManager : NetworkBehaviour
     }
 
     [ServerRpc]
-    public void RequestUnequipServerRpc()
+    public void RequestUnequipServerRpc(Vector3 lookForward = default)
     {
-        UnequipCurrentServer();
+        UnequipCurrentServer(lookForward);
     }
 
-    public void UnequipCurrentServer()
+    public void UnequipCurrentServer(Vector3 lookForward = default)
     {
         if (!IsServer) return;
 
@@ -150,11 +169,17 @@ public class EquipmentManager : NetworkBehaviour
         }
 
         Log($"UnequipCurrentServer: dropping '{item.DisplayName}'.");
+        _lastLookForward = lookForward;
         UnequipServer(item);
     }
 
+    private Vector3 _lastLookForward;
+
+    /// <summary>The look-forward direction supplied with the most recent unequip request, for items (like LadderItem) that want to place themselves facing where the player was looking rather than their body orientation.</summary>
+    public Vector3 LastLookForward => _lastLookForward.sqrMagnitude > 0.0001f ? _lastLookForward : transform.forward;
+
     [ServerRpc]
-    private void RequestUseServerRpc()
+    private void RequestUseServerRpc(Vector3 lookForward = default)
     {
         if (!IsServer) return;
 
@@ -172,6 +197,7 @@ public class EquipmentManager : NetworkBehaviour
         }
 
         Log($"RequestUseServerRpc: invoking OnUse on '{item.DisplayName}'.");
+        _lastLookForward = lookForward;
         item.OnUse(this);
     }
 
