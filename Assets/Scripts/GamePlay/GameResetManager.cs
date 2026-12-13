@@ -344,7 +344,7 @@ namespace DeliverHere.GamePlay
             var deliveryZones = FindObjectsByType<PackageDeliveryZone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             foreach (var zone in deliveryZones)
             {
-                if (zone != null && zone.IsSpawned)
+                if (zone != null)
                 {
                     zone.ResetForNewDay();
                 }

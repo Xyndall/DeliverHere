@@ -336,11 +336,13 @@ public class GameManager : NetworkBehaviour
                 Debug.LogWarning("[GameManager] DailyDeliveryZoneManager not found in scene!");
             }
 
+            // NOTE: Do NOT set GameState.InGame here. NetworkGameState.ServerBeginGameplay()
+            // (called right after GameManager.StartGame() by UIStartGameButton) is the single
+            // source of truth for the ReadyToStart -> InGame transition. Setting it here caused
+            // the state to jump to InGame before ServerBeginGameplay() ran, making the
+            // "ready to start" UI step get skipped entirely.
             if (_netState != null && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
             {
-                // NEW: end Loading for everyone when we actually start gameplay
-                _netState.ServerSetGameState(GameState.InGame);
-
                 _netState.BeginClientReadyHandshake(() =>
                 {
                     //PositionPlayersToSpawnPoints();

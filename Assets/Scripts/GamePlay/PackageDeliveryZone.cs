@@ -9,7 +9,7 @@ namespace DeliverHere.GamePlay
 {
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Collider))]
-    public class PackageDeliveryZone : NetworkBehaviour
+    public class PackageDeliveryZone : MonoBehaviour
     {
         [Header("Money")]
         [Tooltip("If true, deposit directly into the bank. If false, add to today's earnings (recommended).")]
@@ -61,28 +61,21 @@ namespace DeliverHere.GamePlay
         // Timer reference (replaces DayNightCycle)
         private GameTimer _timer;
 
-        // NEW: Track total value of packages in zone
-        private readonly NetworkVariable<int> _totalValueInZone = 
-            new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
+        // NOTE: These were previously NetworkVariable<T>. This component is driven
+        // locally on each peer by DailyDeliveryZoneManager (which replicates the
+        // *selection*/quota data itself via its own NetworkList<int>), so each peer's
+        // PackageDeliveryZone only ever needs to reflect local, server/host-authoritative
+        // state computed from already-synced data. No direct network replication of this
+        // component's own state is required.
+        private int _totalValueInZone;
+        private int _individualQuota;
+        private bool _quotaMet;
+        private bool _isPrimaryZone;
 
-        // NEW: Track this zone's individual quota (set by DailyDeliveryZoneManager)
-        private readonly NetworkVariable<int> _individualQuota = 
-            new NetworkVariable<int>(0, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-
-        // NEW: Track if this zone met its quota
-        private readonly NetworkVariable<bool> _quotaMet = 
-            new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-
-        // NEW: Track if this zone should report to GameManager UI
-        // CHANGED: Make this a NetworkVariable so clients know which zone is primary
-        private readonly NetworkVariable<bool> _isPrimaryZone = 
-            new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Server);
-
-        public int TotalValueInZone => _totalValueInZone.Value;
-        public int IndividualQuota => _individualQuota.Value;
-        public bool IsQuotaMet => _quotaMet.Value;
-        public bool IsPrimaryZone => _isPrimaryZone.Value;
-
+        public int TotalValueInZone => _totalValueInZone;
+        public int IndividualQuota => _individualQuota;
+        public bool IsQuotaMet => _quotaMet;
+        public bool IsPrimaryZone => _isPrimaryZone;
 
         private void Awake()
         {
@@ -97,128 +90,35 @@ namespace DeliverHere.GamePlay
             {
                 moneyTargetManager = FindFirstObjectByType<MoneyTargetManager>();
             }
-        }
 
-        public override void OnNetworkSpawn()
-        {
-            base.OnNetworkSpawn();
-
-            // Subscribe to value changes on ALL clients (not just server)
-            _totalValueInZone.OnValueChanged += OnTotalValueChanged;
-            _individualQuota.OnValueChanged += OnQuotaChanged;
-            _quotaMet.OnValueChanged += OnQuotaMetChanged;
-            _isPrimaryZone.OnValueChanged += OnPrimaryZoneChanged;
-            
-            // Push initial value to UI immediately on spawn if this is primary
-            UpdateGameManagerUI(_totalValueInZone.Value);
-
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            _totalValueInZone.OnValueChanged -= OnTotalValueChanged;
-            _individualQuota.OnValueChanged -= OnQuotaChanged;
-            _quotaMet.OnValueChanged -= OnQuotaMetChanged;
-            _isPrimaryZone.OnValueChanged -= OnPrimaryZoneChanged;
-            
-            base.OnNetworkDespawn();
-        }
-
-        private void OnPrimaryZoneChanged(bool previous, bool current)
-        {
-            // When we become primary, push current value
-            if (current && !previous)
-            {
-                UpdateGameManagerUI(_totalValueInZone.Value);
-            }
-            // When we lose primary status, reset UI to 0
-            else if (!current && previous)
-            {
-                if (GameManager.Instance != null)
-                {
-                    GameManager.Instance.OnDeliveryZoneValueChanged(0, _individualQuota.Value);
-                }
-            }
-        }
-
-        private void OnTotalValueChanged(int previous, int current)
-        {
-            // This callback fires on ALL clients when the value changes
-            // Update the UI on every client if this is the primary zone
-            UpdateGameManagerUI(current);
-            
-        }
-
-        private void OnQuotaChanged(int previous, int current)
-        {
-            // Update UI when quota changes
-            UpdateGameManagerUI(_totalValueInZone.Value);
-            
-        }
-
-        private void OnQuotaMetChanged(bool previous, bool current)
-        {
-            // Optionally trigger visual/audio feedback when quota is met
-            if (current && !previous)
-            {
-                Debug.Log($"[PackageDeliveryZone] Quota met! ${_totalValueInZone.Value} / ${_individualQuota.Value}");
-            }
-
-        }
-
-        private void UpdateGameManagerUI(int totalValue)
-        {
-            // Only update UI if this is the primary zone
-            if (!_isPrimaryZone.Value) return;
-
-            // This runs on all clients, not just server
-            if (GameManager.Instance != null)
-            {
-                GameManager.Instance.OnDeliveryZoneValueChanged(totalValue, _individualQuota.Value);
-            }
-        }
-
-        /// <summary>
-        /// Called by DailyDeliveryZoneManager to set whether this zone should report to GameManager UI.
-        /// </summary>
-        public void SetPrimaryZone(bool isPrimary)
-        {
-            if (!IsProcessingAuthority()) return; // Only server can set this
-
-            _isPrimaryZone.Value = isPrimary;
+            // Push initial value to UI immediately if this is primary
+            UpdateGameManagerUI(_totalValueInZone);
         }
 
         private void OnEnable()
         {
             FindTimerAndSubscribe();
-            
-            // Push current value to UI when zone becomes active (only if primary)
-            if (_isPrimaryZone.Value && GameManager.Instance != null)
-            {
-                GameManager.Instance.OnDeliveryZoneValueChanged(_totalValueInZone.Value, _individualQuota.Value);
-            }
         }
 
         private void OnDisable()
         {
             UnsubscribeTimer();
-            
+
             // Reset UI to 0 when this zone is disabled (only if primary)
-            if (_isPrimaryZone.Value && GameManager.Instance != null)
+            if (_isPrimaryZone && GameManager.Instance != null)
             {
-                GameManager.Instance.OnDeliveryZoneValueChanged(0, _individualQuota.Value);
+                GameManager.Instance.OnDeliveryZoneValueChanged(0, _individualQuota);
             }
-            
+
             // Clear pending packages when zone is disabled
             _pendingPackages.Clear();
-            
-            // Reset the network value if we're the server
-            if (IsProcessingAuthority() && IsSpawned)
+
+            // Reset local value if we're the processing authority
+            if (IsProcessingAuthority())
             {
-                _totalValueInZone.Value = 0;
+                _totalValueInZone = 0;
             }
         }
-
 
         private void FindTimerAndSubscribe()
         {
@@ -288,7 +188,7 @@ namespace DeliverHere.GamePlay
             // Reset zone value
             if (IsProcessingAuthority())
             {
-                _totalValueInZone.Value = 0;
+                SetTotalValueInZone(0);
             }
         }
 
@@ -346,7 +246,7 @@ namespace DeliverHere.GamePlay
             if (other == null) return;
             var props = other.GetComponentInParent<PackageProperties>();
             if (props == null) return;
-            
+
             if (_pendingPackages.Remove(props))
             {
                 // Recalculate total value
@@ -369,17 +269,25 @@ namespace DeliverHere.GamePlay
                 }
             }
 
-            _totalValueInZone.Value = total;
-            
+            SetTotalValueInZone(total);
+
             // Check if quota is met
-            if (_individualQuota.Value > 0)
+            if (_individualQuota > 0)
             {
-                bool quotaMet = total >= _individualQuota.Value;
-                if (quotaMet != _quotaMet.Value)
+                bool quotaMet = total >= _individualQuota;
+                if (quotaMet != _quotaMet)
                 {
-                    _quotaMet.Value = quotaMet;
+                    _quotaMet = quotaMet;
                 }
             }
+        }
+
+        private void SetTotalValueInZone(int value)
+        {
+            if (_totalValueInZone == value) return;
+            int previous = _totalValueInZone;
+            _totalValueInZone = value;
+            OnTotalValueChanged(previous, value);
         }
 
         /// <summary>
@@ -389,10 +297,23 @@ namespace DeliverHere.GamePlay
         {
             if (!IsProcessingAuthority()) return;
 
-            _individualQuota.Value = Mathf.Max(0, quota);
-            _quotaMet.Value = false; // Reset quota met status
+            _individualQuota = Mathf.Max(0, quota);
+            _quotaMet = false; // Reset quota met status
 
             Debug.Log($"[PackageDeliveryZone] Quota set to ${quota}");
+        }
+
+        /// <summary>
+        /// Sets whether this zone is the primary zone reported to the UI.
+        /// Called by DailyDeliveryZoneManager.
+        /// </summary>
+        public void SetPrimaryZone(bool isPrimary)
+        {
+            if (_isPrimaryZone == isPrimary) return;
+
+            bool previous = _isPrimaryZone;
+            _isPrimaryZone = isPrimary;
+            OnPrimaryZoneChanged(previous, isPrimary);
         }
 
         /// <summary>
@@ -402,16 +323,50 @@ namespace DeliverHere.GamePlay
         {
             if (!IsProcessingAuthority()) return;
 
-            _totalValueInZone.Value = 0;
-            _quotaMet.Value = false;
+            _totalValueInZone = 0;
+            _quotaMet = false;
             _pendingPackages.Clear();
             _processedNetworkIds.Clear();
             _processedInstanceIdUntil.Clear();
             _lastDeliveredDay = -1;
 
-            if (_isPrimaryZone.Value && GameManager.Instance != null)
+            if (_isPrimaryZone && GameManager.Instance != null)
             {
-                GameManager.Instance.OnDeliveryZoneValueChanged(0, _individualQuota.Value);
+                GameManager.Instance.OnDeliveryZoneValueChanged(0, _individualQuota);
+            }
+        }
+
+        private void OnPrimaryZoneChanged(bool previous, bool current)
+        {
+            // When we become primary, push current value
+            if (current && !previous)
+            {
+                UpdateGameManagerUI(_totalValueInZone);
+            }
+            // When we lose primary status, reset UI to 0
+            else if (!current && previous)
+            {
+                if (GameManager.Instance != null)
+                {
+                    GameManager.Instance.OnDeliveryZoneValueChanged(0, _individualQuota);
+                }
+            }
+        }
+
+        private void OnTotalValueChanged(int previous, int current)
+        {
+            // Only push UI updates if this is the primary zone
+            if (_isPrimaryZone)
+            {
+                UpdateGameManagerUI(current);
+            }
+        }
+
+        private void UpdateGameManagerUI(int currentValue)
+        {
+            if (_isPrimaryZone && GameManager.Instance != null)
+            {
+                GameManager.Instance.OnDeliveryZoneValueChanged(currentValue, _individualQuota);
             }
         }
 
@@ -451,7 +406,7 @@ namespace DeliverHere.GamePlay
                 MarkProcessed(props);
                 totalReward += reward;
                 deliveredCount++;
-                
+
                 Debug.Log($"[PackageDeliveryZone] Delivered package {deliveredCount}: ${reward}");
 
                 if (consumePackageOnDeposit)
@@ -463,7 +418,7 @@ namespace DeliverHere.GamePlay
             if (deliveredCount > 0)
             {
                 Debug.Log($"[PackageDeliveryZone] Batch delivered {deliveredCount} packages for total ${totalReward}.");
-                
+
                 // CHANGED: Register all packages at once instead of one by one
                 if (GameManager.Instance != null)
                 {
@@ -485,7 +440,7 @@ namespace DeliverHere.GamePlay
             // Reset zone value after delivery
             if (IsProcessingAuthority())
             {
-                _totalValueInZone.Value = 0;
+                SetTotalValueInZone(0);
             }
         }
 
@@ -519,11 +474,15 @@ namespace DeliverHere.GamePlay
             }
         }
 
+        /// <summary>
+        /// True if this peer is responsible for authoritative delivery processing
+        /// (server/host in multiplayer, or always true in standalone/offline play).
+        /// </summary>
         private bool IsProcessingAuthority()
         {
             var nm = NetworkManager.Singleton;
             if (nm == null) return true;
-            return IsServer;
+            return nm.IsServer;
         }
 
         private bool IsLayerAllowed(int layer) => (packageMask.value & (1 << layer)) != 0;
@@ -632,7 +591,7 @@ namespace DeliverHere.GamePlay
             if (_zoneCollider == null) return;
 
             // Draw in special color if primary zone
-            Gizmos.color = _isPrimaryZone.Value 
+            Gizmos.color = _isPrimaryZone
                 ? new Color(1f, 0.5f, 0f, 0.45f)  // Orange for primary
                 : new Color(0.2f, 1f, 0.2f, 0.35f); // Green for normal
 

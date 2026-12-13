@@ -85,7 +85,7 @@ public class LevelLoader : NetworkBehaviour
             {
                 var s = SceneManager.GetSceneByName(currentLevel);
                 if (s.IsValid() && s.isLoaded)
-                    netScenes.UnloadScene(s);
+                    netScenes.UnloadScene(s);   // <-- async, NOT awaited
             }
             else
             {
@@ -97,16 +97,11 @@ public class LevelLoader : NetworkBehaviour
 
         currentLevel = levelName;
 
-        // Load via Netcode on server or locally when standalone
         var netSceneMgr = NetworkManager.Singleton?.SceneManager;
         if (!isStandalone && netSceneMgr != null && IsServer)
         {
-            // Subscribe to Netcode scene events (server-side)
-            netSceneMgr.OnLoadEventCompleted -= OnNetcodeLoadCompleted; // ensure single subscription
             netSceneMgr.OnLoadEventCompleted += OnNetcodeLoadCompleted;
-
-            netSceneMgr.LoadScene(levelName, LoadSceneMode.Additive);
-            Debug.Log($"[LevelLoader] Scene '{levelName}' loading via Netcode (server).");
+            netSceneMgr.LoadScene(levelName, LoadSceneMode.Additive);   // <-- fired immediately after Unload, no wait
         }
         else
         {

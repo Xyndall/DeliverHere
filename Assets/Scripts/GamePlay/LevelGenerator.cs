@@ -21,8 +21,10 @@ public class LevelGenerator : NetworkBehaviour
     [SerializeField, Min(2)] private int highBranchDoorThreshold = 3;
     [Tooltip("Multiplier applied to high-branch rooms when picking the 2nd or 3rd normal room, to encourage early diverging paths.")]
     [SerializeField, Min(1f)] private float earlyBranchBoostMultiplier = 4f;
-    [Tooltip("Weight given to single-door (dead-end) room prefabs relative to multi-door ones. Lower = rarer, pushed toward the end of paths.")]
+    [Tooltip("Max weight given to single-door (dead-end) room prefabs once generation is nearly complete. Scaled down heavily early in generation so paths stay open as long as possible.")]
     [SerializeField, Range(0.01f, 1f)] private float singleDoorRoomWeight = 0.15f;
+    [Tooltip("How sharply single-door room eligibility ramps up near the end of generation. Higher = stays near-zero longer, then ramps up more suddenly in the final rooms.")]
+    [SerializeField, Min(1f)] private float deadEndRampPower = 4f;
 
     [Header("Delivery Room Settings")]
     [Tooltip("Delivery room prefabs (must have deliveryZones assigned so Room.IsDeliveryRoom is true).")]
@@ -67,6 +69,7 @@ public class LevelGenerator : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        Debug.Log($"[LevelGenerator] OnNetworkSpawn called. NetworkObjectId={NetworkObjectId}, IsServer={IsServer}, scene={gameObject.scene.name}, instanceId={GetInstanceID()}");
         levelSeed.OnValueChanged += OnSeedReceived;
 
         if (IsServer)
@@ -81,6 +84,7 @@ public class LevelGenerator : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
+        Debug.Log($"[LevelGenerator] OnNetworkDespawn called. NetworkObjectId={NetworkObjectId}, instanceId={GetInstanceID()}");
         levelSeed.OnValueChanged -= OnSeedReceived;
         if (Instance == this)
             Instance = null;
@@ -315,10 +319,14 @@ public class LevelGenerator : NetworkBehaviour
         if (eligible.Count == 0)
             return null;
 
-        // _normalRoomsSpawned counts rooms already placed in this phase (0-indexed).
-        // We want the boost to apply specifically when placing the 2nd or 3rd normal room,
-        // i.e. when _normalRoomsSpawned is 1 or 2 (about to become room #2 or #3).
         bool earlyBranchBoost = _normalRoomsSpawned == 1 || _normalRoomsSpawned == 2;
+
+        // Progress toward the normal-room budget, 0 at start, 1 once maxRooms is reached.
+        // Used to ramp single-door (dead-end) prefab eligibility up only near the very end,
+        // so branching paths stay open as long as possible and dead ends are a "last resort"
+        // rather than something that can prematurely close off a path early/mid generation.
+        float progress = maxRooms > 0 ? Mathf.Clamp01((float)_normalRoomsSpawned / maxRooms) : 1f;
+        float deadEndWeightScale = Mathf.Pow(progress, deadEndRampPower);
 
         float totalWeight = 0f;
         float[] weights = new float[eligible.Count];
@@ -330,7 +338,9 @@ public class LevelGenerator : NetworkBehaviour
             float weight;
             if (doorCount <= 1)
             {
-                weight = singleDoorRoomWeight;
+                // Near-zero early in generation, ramping up to singleDoorRoomWeight only
+                // as _normalRoomsSpawned approaches maxRooms.
+                weight = singleDoorRoomWeight * deadEndWeightScale;
             }
             else
             {
@@ -347,6 +357,11 @@ public class LevelGenerator : NetworkBehaviour
             totalWeight += weight;
         }
 
+        // Guard against a totalWeight of ~0 (e.g. only single-door prefabs exist and we're
+        // very early in generation) - fall back to uniform random among eligible prefabs.
+        if (totalWeight <= 0.0001f)
+            return eligible[prng.Next(0, eligible.Count)];
+
         double roll = prng.NextDouble() * totalWeight;
         double cumulative = 0.0;
 
@@ -357,7 +372,6 @@ public class LevelGenerator : NetworkBehaviour
                 return eligible[i];
         }
 
-        // Fallback for floating point edge cases
         return eligible[eligible.Count - 1];
     }
 
@@ -375,6 +389,13 @@ public class LevelGenerator : NetworkBehaviour
 
     private bool IsRoomOverlapping(Room candidateRoom)
     {
+        if (candidateRoom.boundsColliders == null || candidateRoom.boundsColliders.Count == 0)
+        {
+            Debug.LogWarning($"[LevelGenerator] Room prefab '{candidateRoom.sourcePrefab?.name ?? candidateRoom.name}' has no boundsColliders assigned. " +
+                "Overlap checks cannot detect collisions for this room! Assign at least one trigger BoxCollider in boundsColliders.", candidateRoom);
+            return false;
+        }
+
         foreach (BoxCollider box in candidateRoom.boundsColliders)
         {
             Vector3 worldCenter = box.transform.TransformPoint(box.center);
@@ -390,8 +411,6 @@ public class LevelGenerator : NetworkBehaviour
                 QueryTriggerInteraction.Collide
             );
 
-            // If the buffer was completely filled, there may be more hits we didn't see.
-            // Grow it and retry this box so we don't miss an overlap.
             if (hitCount == overlapHitBuffer.Length)
             {
                 overlapHitBuffer = new Collider[overlapHitBuffer.Length * 2];

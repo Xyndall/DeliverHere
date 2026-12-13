@@ -11,8 +11,6 @@ namespace DeliverHere.UI
     /// Triggers warehouse assignment and delivery zone discovery.
     /// Works with Unity UI Button component on a Canvas.
     /// </summary>
-    [RequireComponent(typeof(Button))]
-    [DisallowMultipleComponent]
     public class UIStartGameButton : NetworkBehaviour
     {
         [Header("References")]
@@ -227,42 +225,53 @@ namespace DeliverHere.UI
                 return;
             }
 
+            var gameState = NetworkGameState.Instance;
+            if (gameState == null)
+            {
+                Debug.LogWarning("[UIStartGameButton] NetworkGameState.Instance is null; cannot start game.");
+                return;
+            }
+
+            GameState currentState = gameState.LocalGameState;
+
+            // Only allow starting from Lobby (needs level load) or ReadyToStart (level already loaded).
+            if (currentState != GameState.Lobby && currentState != GameState.ReadyToStart)
+            {
+                Debug.LogWarning($"[UIStartGameButton] ServerStartGame called while in state {currentState}; " +
+                    "expected Lobby or ReadyToStart. Ignoring click.");
+                return;
+            }
+
             // Set activation state on server (will replicate to all clients)
             _hasBeenActivated.Value = true;
 
             if (enableLogs)
                 Debug.Log("[UIStartGameButton] Starting game setup...");
 
-            // Check if we're in Lobby state and need to load a level first
-            bool needsLevelLoad = NetworkGameState.Instance != null && 
-                                 NetworkGameState.Instance.LocalGameState == GameState.Lobby;
+            bool needsLevelLoad = currentState == GameState.Lobby;
 
             if (needsLevelLoad)
             {
                 // Trigger level load flow which will eventually call back to start the game
                 if (enableLogs)
                     Debug.Log("[UIStartGameButton] Triggering level load from Lobby state...");
-                
-                if (NetworkGameState.Instance != null)
-                {
-                    NetworkGameState.Instance.RequestStartGameServerRpc();
-                }
-                
+
+                gameState.RequestStartGameServerRpc();
+
                 // Hide button during load
                 if (hideAfterActivation)
                 {
                     HideButtonClientRpc();
                 }
-                
+
                 return;
             }
 
-            // Otherwise, we're in ReadyToStart state after a level load
+            // currentState == GameState.ReadyToStart here
             // 1. Find and setup delivery zone manager
             var zoneManager = FindFirstObjectByType<GamePlay.DailyDeliveryZoneManager>();
             if (zoneManager != null)
             {
-                // Force warehouse discovery
                 zoneManager.ServerSetupAfterLevelLoad();
             }
             else
@@ -282,10 +291,7 @@ namespace DeliverHere.UI
             }
 
             // 3. Transition game state from ReadyToStart -> InGame
-            if (NetworkGameState.Instance != null)
-            {
-                NetworkGameState.Instance.ServerBeginGameplay();
-            }
+            gameState.ServerBeginGameplay();
 
             // 4. Hide button across all clients
             if (hideAfterActivation)

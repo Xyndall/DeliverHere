@@ -261,6 +261,18 @@ public partial class LevelFlowController : MonoBehaviour
         // Server doesn't report to itself
         if (NetworkManager.Singleton.IsServer) return;
 
+        // Only react to the actual level scene load, not unrelated scenes
+        // (e.g. bootstrap/connection/persistent scenes) that also fire sceneLoaded.
+        if (levelLoader == null)
+        {
+            levelLoader = LevelLoader.Instance ?? FindFirstObjectByType<LevelLoader>();
+        }
+
+        if (levelLoader == null || !string.Equals(scene.name, levelLoader.CurrentLevelName, System.StringComparison.Ordinal))
+        {
+            return;
+        }
+
         // Defer the RPC until NGO is actually listening (client started and transport ready).
         StartCoroutine(NotifyServerSceneLoadedWhenReady_Coroutine());
     }

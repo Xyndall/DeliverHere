@@ -247,18 +247,14 @@ public class MenuUIController : MonoBehaviour
 
     private void OnStartGameClicked()
     {
-        // Reset the UIStartGameButton activation state before starting the game
-        // This ensures it can be clicked again after level loads
-        if (uiStartGameButton != null && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer)
+        if (uiStartGameButton != null && NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer
+            && uiStartGameButton.IsSpawned)
         {
             uiStartGameButton.ServerResetButton();
-            
-            if (logVisibilityDebug)
-                Debug.Log("[MenuUIController] Reset UIStartGameButton activation state before starting game.");
         }
-        else if (uiStartGameButton == null)
+        else if (uiStartGameButton != null && !uiStartGameButton.IsSpawned)
         {
-            Debug.LogWarning("[MenuUIController] UIStartGameButton reference is null! Please assign it in the inspector.");
+            Debug.LogWarning("[MenuUIController] UIStartGameButton is not currently spawned; skipping reset.");
         }
 
         NetworkGameState.Instance.RequestStartGameServerRpc();

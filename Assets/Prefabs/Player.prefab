@@ -1122,7 +1122,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DeliverHere.Player.PlayerGroundCheck
   groundLayers:
     serializedVersion: 2
-    m_Bits: 117441
+    m_Bits: 641729
   checkRadius: 0.36
   checkDistance: 0.2
   maxGroundAngle: 60
@@ -1141,6 +1141,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EquipmentManager
   ShowTopMostFoldoutHeaderGroup: 1
   handBone: {fileID: 816211855209388711}
+  cameraTransform: {fileID: 0}
   inputController: {fileID: 1314525665084999406}
   dropForwardOffset: 0.5
   dropForwardImpulse: 1.5

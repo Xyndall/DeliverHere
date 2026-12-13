@@ -112,7 +112,17 @@ public class LadderItem : EquippableItem
         if (flatForward.sqrMagnitude < 0.0001f) flatForward = holderTransform.forward;
         flatForward.Normalize();
 
-        Vector3 origin = holderTransform.position + Vector3.up * dropHeight;
+        // Clamp the vertical drop height so we don't spawn inside a low ceiling/roof.
+        // Cast upward from the holder's feet and shrink dropHeight to whatever
+        // clearance actually exists above them.
+        float resolvedDropHeight = dropHeight;
+        if (Physics.SphereCast(holderTransform.position, obstructionCheckRadius, Vector3.up,
+                out RaycastHit ceilingHit, dropHeight, obstructionMask, QueryTriggerInteraction.Ignore))
+        {
+            resolvedDropHeight = Mathf.Clamp(ceilingHit.distance - obstructionClearance, 0f, dropHeight);
+        }
+
+        Vector3 origin = holderTransform.position + Vector3.up * resolvedDropHeight;
 
         // Sphere-cast toward the look direction to avoid clipping through a nearby
         // wall/object - clamp the placement distance to whatever room is actually there.
@@ -123,7 +133,7 @@ public class LadderItem : EquippableItem
             resolvedDistance = Mathf.Clamp(hit.distance - obstructionClearance, 0f, placeDistance);
         }
 
-        Vector3 targetPos = holderTransform.position + flatForward * resolvedDistance + Vector3.up * dropHeight;
+        Vector3 targetPos = holderTransform.position + flatForward * resolvedDistance + Vector3.up * resolvedDropHeight;
         Quaternion targetRot = Quaternion.LookRotation(flatForward, Vector3.up);
 
         transform.SetPositionAndRotation(targetPos, targetRot);
