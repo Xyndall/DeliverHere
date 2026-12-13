@@ -147,7 +147,14 @@ public class LadderItem : EquippableItem
             placedRigidbody.isKinematic = false;
             placedRigidbody.linearVelocity = Vector3.zero;
             placedRigidbody.angularVelocity = Vector3.zero;
-            placedRigidbody.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+            // Lock horizontal position + all rotation during the fall - it should
+            // only ever free-fall straight down on Y. Any sideways nudge here is
+            // physics depenetration/collision noise, not intended movement.
+            placedRigidbody.constraints = RigidbodyConstraints.FreezePositionX
+                                         | RigidbodyConstraints.FreezePositionZ
+                                         | RigidbodyConstraints.FreezeRotationX
+                                         | RigidbodyConstraints.FreezeRotationY
+                                         | RigidbodyConstraints.FreezeRotationZ;
         }
     }
 
@@ -178,7 +185,9 @@ public class LadderItem : EquippableItem
     {
         if (placedRigidbody == null) return;
 
-        placedRigidbody.constraints = RigidbodyConstraints.None;
+        // Release position + rotation on the fall axes now that it's landed,
+        // but keep Y rotation locked so it topples forward only, never yaws sideways.
+        placedRigidbody.constraints = RigidbodyConstraints.FreezeRotationY;
 
         _tipAxis = Vector3.Cross(Vector3.up, _tipForward);
         _tipPushTimer = tipPushDuration;
